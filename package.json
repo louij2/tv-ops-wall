@@ -1,0 +1,1 @@
+{ "name": "tv-ops-wall", "version": "1.0.0", "private": true, "license": "MIT", "description": "Ops-centre style dashboards for a spare TV", "scripts": { "start": "node server.js" }, "engines": { "node": ">=18" } }

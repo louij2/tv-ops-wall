@@ -1,0 +1,12 @@
+services:
+  tv-ops-wall:
+    image: node:22-alpine
+    container_name: tv-ops-wall
+    restart: unless-stopped
+    user: node
+    working_dir: /app
+    command: node server.js
+    volumes:
+      - ./:/app:ro
+    ports:
+      - "8080:8080" # change the first number if 8080 is taken

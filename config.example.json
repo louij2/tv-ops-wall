@@ -1,0 +1,84 @@
+{
+  // Copy this file to config.json and edit the copy. Lines starting with // are notes.
+  // Save it and the wall picks the change up within a minute or two. Check your work at /check.
+
+  // Where your data lives. Delete a line you don't use.
+  // Optional extras for each: "user" and "password", or "token".
+  "sources": {
+    "prometheus": { "url": "http://192.168.1.10:9090" },
+    "loki": { "url": "http://192.168.1.10:3100" }
+  },
+
+  // Your main location. To find lon/lat, right-click a place in Google Maps: it shows lat first, then lon.
+  // Rounding to 2 decimals keeps the exact address off the screen.
+  "home": { "name": "HOME", "country": "GB", "lon": -0.12, "lat": 51.50 },
+  "timezone": "Europe/London",
+
+  "scenes": {
+
+    "network": {
+      // true = made-up numbers on your own map. Change to false once the queries below are right for you.
+      "sample": true,
+      "title": "Network operations",
+      // Two-letter country code for the big map: GB, US, DE, PL, IN ...
+      "country": "GB",
+      // The zoomed box follows "home". Uncomment to change it ("km" is how wide it is).
+      // "zoom": { "name": "MY CITY", "km": 80 },
+
+      // Other places you look after. "up" (1 or 0) and "ms" are optional.
+      "sites": [
+        { "name": "OFFICE", "lon": -2.24, "lat": 53.48,
+          "up": { "prom": "probe_success{instance=\"192.168.50.1\"}" },
+          "ms": { "prom": "probe_duration_seconds{instance=\"192.168.50.1\"}", "scale": 1000 } },
+        { "name": "FRANKFURT", "note": "Offsite backup", "lon": 8.68, "lat": 50.11 }
+      ],
+
+      // Up to 6. Amber from "warn", red from "bad". Add "lowIsBad": true if low numbers are the problem.
+      "status": [
+        { "label": "Servers offline", "prom": "count(up == 0) or vector(0)", "warn": 1, "bad": 3 },
+        { "label": "Alerts firing", "prom": "count(ALERTS{alertstate=\"firing\"}) or vector(0)", "warn": 1, "bad": 5 },
+        { "label": "Fullest disk", "prom": "max(100 - 100 * node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\"})", "unit": "%", "warn": 80, "bad": 90 }
+      ],
+      // Up to 6.
+      "numbers": [
+        { "label": "Servers", "prom": "count(up)" },
+        { "label": "Busiest CPU", "prom": "100 * max(1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))", "unit": "%" }
+      ],
+      // Up to 3, under the zoomed map.
+      "strip": [
+        { "label": "Download now", "prom": "sum(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|br.*|docker.*\"}[5m])) * 8 / 1e6", "unit": " Mb/s", "decimals": 1 }
+      ],
+      // Lists need "by": which label to use as the name. "names" swaps ugly names for nice ones.
+      "bars": { "title": "Space used", "unit": "%", "max": 100, "warn": 80, "bad": 90, "by": "instance",
+        "names": { "192.168.1.10:9100": "Server" },
+        "prom": "max by (instance) (100 - 100 * node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"})" },
+      "heatmap": { "title": "How hard the servers worked", "note": "24 hours", "unit": "%", "max": 100, "by": "instance",
+        "names": { "192.168.1.10:9100": "Server" },
+        "prom": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[30m])))" },
+      // Anything this returns is listed at the top as "Not answering".
+      "failing": { "prom": "up == 0", "by": "instance" }
+    },
+
+    "threat": {
+      // Needs a decoy server (honeypot) or a firewall log with countries: see docs/threat-map.md
+      "sample": true,
+      "title": "Global threat map",
+      "total": "hits on our decoy server in 24 hours",
+      "countries": { "by": "country", "loki": "sum by (country) (count_over_time({source=\"honeypot\"} | country!=\"\" [24h]))" },
+      "targets": { "title": "What they go for", "by": "dst_port", "names": { "22": "Server login", "23": "Old devices", "3389": "Remote desktop", "5900": "Screen sharing", "80": "Website", "443": "Website" },
+        "loki": "topk(8, sum by (dst_port) (count_over_time({source=\"honeypot\"} | dst_port!=\"\" [24h])))" },
+      "words": { "title": "Passwords tried", "by": "password",
+        "loki": "topk(5, sum by (password) (count_over_time({source=\"honeypot\"} |= \"cowrie.login\" | json password=\"password\" | password!=\"\" [24h])))" },
+      "hours": { "by": "country", "loki": "sum by (country) (count_over_time({source=\"honeypot\"} | country!=\"\" [1h]))" },
+      "log": [
+        { "by": "country", "loki": "{source=\"honeypot\"} |= \"cowrie.login\"", "text": "tried login {username} / {password}" }
+      ]
+    },
+
+    "site": {
+      // For a website: visitors, blocked attacks, health. See docs/settings.md for reading any web address ("json").
+      "sample": true,
+      "title": "My website live"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  readme-steps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start it the way the README says
+        run: docker compose up -d
+      - name: Every screen answers with sample data
+        run: |
+          for i in $(seq 30); do curl -fs localhost:8080/ >/dev/null && break; sleep 1; done
+          curl -fs localhost:8080/ | grep -q 'TV ops wall'
+          for s in threat network site; do curl -fs localhost:8080/api/$s | jq -e '.sample == true'; done
+      - name: The example config is valid and is picked up without a restart
+        run: |
+          cp config.example.json config.json; sleep 2
+          curl -fs localhost:8080/api/network | jq -e '.configError == null and .home.country == "GB" and (.sites | length) == 2'
+          if curl -fs localhost:8080/check | grep -q 'not valid'; then exit 1; fi
+      - if: failure()
+        run: docker compose logs
