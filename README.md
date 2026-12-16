@@ -38,6 +38,8 @@ Open `http://<that computer's IP address>:8080` in a browser. You should see the
 - **A Raspberry Pi or PC plugged into the TV:** `chromium --kiosk http://<IP address>:8080`
 - **Casting from Home Assistant**, with no app on the TV: see [docs/home-assistant.md](docs/home-assistant.md).
 
+To protect the TV from burn-in, the whole picture slowly drifts by a few pixels and the screens take turns. On an OLED or plasma TV, also keep its own pixel shift on, turn the brightness down and switch it off overnight.
+
 The three screens take turns, a minute each. Choose which ones, and for how long, in the address:
 
 | Address | Shows |
