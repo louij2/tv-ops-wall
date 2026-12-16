@@ -14,7 +14,11 @@ const $ = (t, c, p, x) => { const e = document.createElement(t); if (c) e.classN
 const stage = document.getElementById('stage'), ui = document.getElementById('ui');
 const K = Math.min(2, Math.max(1, innerWidth / 1280 * (devicePixelRatio || 1)));
 const [B, F] = ['base', 'fx'].map(id => { const c = document.getElementById(id); c.width = 1280 * K; c.height = 720 * K; const x = c.getContext('2d'); x.scale(K, K); return x; });
-const fit = () => { const s = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; }; fit(); addEventListener('resize', fit);
+// Pixel shift against burn-in: the whole picture drifts up to 12px sideways and 6px up and down,
+// about 1px a minute. It follows the clock, so a reload or recast doesn't restart it. The margins
+// in the layout are 16px and 6px: keep them, or the edges get cut off.
+const wave = mins => { const p = Math.floor(Date.now() / 60000) % mins / mins; return 4 * Math.abs(p - .5) - 1; };
+const fit = () => { const s = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = `translate(${Math.round(12 * s * wave(47))}px,${Math.round(6 * s * wave(29))}px) scale(${s}) translate(-50%,-50%)`; }; fit(); addEventListener('resize', fit); setInterval(fit, 5000);
 const HOT = ['#0d1d2b', '#3a2320', '#6b3322', '#a34a26', '#e0652f', '#ff9a52', '#ffd9ae'], COOL = ['#0d1d2b', '#0d3346', '#0f5069', '#12728f', '#19a9cc', '#63cfe6', '#c9f2fb'];
 const ramp = (R, f) => R[f <= 0 ? 0 : Math.min(6, 1 + Math.floor(f * 5.999))];
 const num = (n, d = 0) => n == null ? '–' : typeof n === 'string' ? n : n.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
